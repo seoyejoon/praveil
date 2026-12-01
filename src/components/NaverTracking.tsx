@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   isNaverAdsHost,
+  isNaverDebug,
   naverConversionForHref,
   sendNaverConversion,
   sendNaverPageViews,
@@ -40,7 +41,9 @@ export default function NaverTracking({ analyticsId }: { analyticsId?: string })
       if (!anchor) return;
       const type = naverConversionForHref(anchor.href, window.location.href);
       if (!type) return;
-      // 이동/전화 동작을 막거나 지연하지 않는다. 한 클릭에 trans 한 번만 실행.
+      // 검수 주소에서는 실제 전화 앱/예약 화면을 열지 않고 클릭 전송만 확인.
+      // 일반 방문자의 이동/전화 동작은 막거나 지연하지 않는다.
+      if (isNaverDebug(window.location.search)) event.preventDefault();
       try {
         sendNaverConversion(window as NaverWindow, type);
       } catch {}

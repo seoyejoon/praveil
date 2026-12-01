@@ -7,13 +7,17 @@ export type NaverWindow = Window & {
   wcs_add?: Record<string, string>;
   wcs?: {
     inflow?: (domain: string) => void;
-    trans?: (event: { type: NaverConversion }) => void;
+    trans?: (event: { type: NaverConversion }) => unknown;
   };
-  wcs_do?: () => void;
+  wcs_do?: () => unknown;
 };
 
 export function isNaverAdsHost(hostname: string) {
   return hostname === "praveil.com" || hostname === "www.praveil.com";
+}
+
+export function isNaverDebug(search: string) {
+  return /[?&]naver_debug=1(?:&|$)/.test(search || "");
 }
 
 export function naverConversionForHref(href: string, baseUrl: string) {
@@ -36,6 +40,16 @@ function selectAccount(w: NaverWindow, accountId: string) {
   w.wcs_add.wa = accountId;
 }
 
+// 검수용 주소에서만 SDK의 실제 전송 반환값을 확인한다. 방문자 정보는 기록하지 않는다.
+// true는 브라우저 전송 큐 수락이며 네이버 보고서 집계/검수 완료를 뜻하지 않는다.
+function trace(w: NaverWindow, event: string, accountId: string, result: unknown) {
+  if (!isNaverDebug(w.location.search)) return;
+  console.info(
+    "[praveil-naver]",
+    JSON.stringify({ event, accountId, queued: result === true }),
+  );
+}
+
 // SDK는 호출 시 wa를 읽는다. 애널리틱스와 광고 각각 1회 전송하고
 // 광고 ID를 마지막에 설정해 이후 클릭 전환도 광고 계정으로 보낸다.
 export function sendNaverPageViews(w: NaverWindow, analyticsId?: string) {
@@ -48,7 +62,8 @@ export function sendNaverPageViews(w: NaverWindow, analyticsId?: string) {
     ),
   )) {
     selectAccount(w, id);
-    w.wcs_do();
+    const result = w.wcs_do();
+    trace(w, "page_view", id, result);
   }
   return true;
 }
@@ -56,6 +71,7 @@ export function sendNaverPageViews(w: NaverWindow, analyticsId?: string) {
 export function sendNaverConversion(w: NaverWindow, type: NaverConversion) {
   if (!isNaverAdsHost(w.location.hostname) || !w.wcs?.trans) return false;
   selectAccount(w, NAVER_ADS_ID);
-  w.wcs.trans({ type });
+  const result = w.wcs.trans({ type });
+  trace(w, type, NAVER_ADS_ID, result);
   return true;
 }

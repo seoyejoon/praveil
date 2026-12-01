@@ -10,7 +10,11 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 const context = { exports: {}, URL, Set };
 vm.runInNewContext(compiled, context);
-const { NAVER_ADS_ID, naverConversionForHref, sendNaverPageViews, sendNaverConversion } = context.exports;
+const { NAVER_ADS_ID, isNaverDebug, naverConversionForHref, sendNaverPageViews, sendNaverConversion } = context.exports;
+assert.equal(isNaverDebug("?naver_debug=1"), true);
+assert.equal(isNaverDebug("?utm_source=naver&naver_debug=1"), true);
+assert.equal(isNaverDebug("?naver_debug=10"), false);
+assert.equal(isNaverDebug("?utm_source=naver"), false);
 const base = "https://praveil.com/petit/filler";
 const cases = [
   ["https://m.booking.naver.com/booking/13/bizes/466071", "custom001"],

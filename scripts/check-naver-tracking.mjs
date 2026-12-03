@@ -36,7 +36,7 @@ function fakeWindow(hostname = "praveil.com") {
     wcs_add: {},
     wcs: {
       inflow: (domain) => calls.push(["inflow", domain]),
-      trans: (event) => calls.push(["conversion", w.wcs_add.wa, event.type]),
+      trans: (event) => calls.push(["conversion", w.wcs_add.wa, event.type, event.value]),
     },
     wcs_do: () => calls.push(["pv", w.wcs_add.wa]),
   };
@@ -49,7 +49,7 @@ assert.deepEqual(calls, [["inflow", "praveil.com"], ["pv", "843469a6eb9438"], ["
 w.wcs_add.wa = "843469a6eb9438";
 assert.equal(sendNaverConversion(w, "custom001"), true);
 assert.equal(sendNaverConversion(w, "custom002"), true);
-assert.deepEqual(calls.slice(3), [["conversion", NAVER_ADS_ID, "custom001"], ["conversion", NAVER_ADS_ID, "custom002"]]);
+assert.deepEqual(calls.slice(3), [["conversion", NAVER_ADS_ID, "custom001", "50000"], ["conversion", NAVER_ADS_ID, "custom002", "50000"]]);
 assert.equal(calls.filter(([kind]) => kind === "pv").length, 2, "클릭이 추가 PV를 만들면 안 됨");
 
 const sameId = fakeWindow();

@@ -1,5 +1,7 @@
 // 광고 설치 안내에서 발급된 공개 사이트 식별자 (로그인/API 비밀키가 아님).
 export const NAVER_ADS_ID = "s_3a5efadbf90e";
+// 병원에서 지정한 클릭당 평가 금액(원). 실제 결제 매출이 아니다.
+export const NAVER_CLICK_VALUE = "50000";
 
 // 클릭 의도만 집계한다. 예약 완료(schedule) 또는 상담 신청 완료(lead)가 아니다.
 export type NaverConversion = "custom001" | "custom002";
@@ -7,7 +9,7 @@ export type NaverWindow = Window & {
   wcs_add?: Record<string, string>;
   wcs?: {
     inflow?: (domain: string) => void;
-    trans?: (event: { type: NaverConversion }) => unknown;
+    trans?: (event: { type: NaverConversion; value: string }) => unknown;
   };
   wcs_do?: () => unknown;
 };
@@ -71,7 +73,7 @@ export function sendNaverPageViews(w: NaverWindow, analyticsId?: string) {
 export function sendNaverConversion(w: NaverWindow, type: NaverConversion) {
   if (!isNaverAdsHost(w.location.hostname) || !w.wcs?.trans) return false;
   selectAccount(w, NAVER_ADS_ID);
-  const result = w.wcs.trans({ type });
+  const result = w.wcs.trans({ type, value: NAVER_CLICK_VALUE });
   trace(w, type, NAVER_ADS_ID, result);
   return true;
 }

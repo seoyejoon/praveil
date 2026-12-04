@@ -1,0 +1,38 @@
+name: Clear procedure memos (one-off)
+# 일회용: 관리자 '시술 · 가격' 목록의 '확인 필요' 표시를 모두 없앰 (병원 요청 2026-12-04)
+# - 표시는 시술마다 들어 있는 관리자 메모 때문에 뜬다. 메모를 백업 표에 옮긴 뒤 비운다
+# - 가격 · 표시 여부 등 다른 값은 건드리지 않음. 기록에는 개수만 출력. 실행 뒤 이 파일 삭제.
+on:
+  workflow_dispatch:
+jobs:
+  clear:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get install -y sshpass >/dev/null
+      - env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          SSHPASS: ${{ secrets.DEPLOY_PASSWORD }}
+        run: |
+          sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "$USER@$HOST" 'bash -s' <<'REMOTE'
+          set -e
+          APP=/opt/psbox-admin-only
+          cat > $APP/zz-run.mjs <<'JS'
+          import pg from "pg";
+          const c = new pg.Client({ connectionString: process.env.DATABASE_URL });
+          await c.connect();
+          await c.query("BEGIN");
+          await c.query("CREATE TABLE IF NOT EXISTS praveil_procedure_memo_backup (procedure_id BIGINT NOT NULL, memo TEXT NOT NULL, backed_up_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+          const before = await c.query("SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE COALESCE(memo, '') <> '')::int AS marked FROM praveil_procedures");
+          const saved = await c.query("INSERT INTO praveil_procedure_memo_backup (procedure_id, memo) SELECT id, memo FROM praveil_procedures WHERE COALESCE(memo, '') <> ''");
+          const cleared = await c.query("UPDATE praveil_procedures SET memo = '' WHERE COALESCE(memo, '') <> ''");
+          const after = await c.query("SELECT COUNT(*) FILTER (WHERE COALESCE(memo, '') <> '')::int AS marked FROM praveil_procedures");
+          await c.query("COMMIT");
+          console.log(`시술 ${before.rows[0].total}개 중 '확인 필요' ${before.rows[0].marked}개 → 백업 ${saved.rowCount}개, 비움 ${cleared.rowCount}개, 남은 표시 ${after.rows[0].marked}개`);
+          await c.end();
+          JS
+          chown appuser:appuser $APP/zz-run.mjs
+          sudo -u appuser -H env -u DATABASE_URL bash -c "cd $APP && node --env-file=.env.local zz-run.mjs" || { rm -f $APP/zz-run.mjs; exit 1; }
+          rm -f $APP/zz-run.mjs
+          echo "== 완료 (백업: praveil_procedure_memo_backup)"
+          REMOTE

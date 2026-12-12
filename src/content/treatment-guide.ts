@@ -1238,6 +1238,50 @@ export const chooseCriteria = (title: string, pain: string) => [
 // 마지막 업데이트 (원고를 고치면 함께 바꿔 주세요)
 export const guideUpdated = "2026-11-02";
 
+// 검색 제목에 쓰는 지역: "리투오 | 인천 구월동 프라베일 맑고고운의원"
+export const TITLE_AREA = "인천 구월동";
+// 검색 설명 끝에 붙는 지역: "… 인천 남동구 구월동 프라베일 맑고고운의원, ○○○ 대표원장 책임 진료."
+export const META_AREA = "인천 남동구 구월동";
+
+// 검색 설명 앞 문장 (60자 안쪽 한 문장). 위 answer 를 줄인 것이라, answer 를 고치면 함께 고쳐 주세요.
+// 뒤에 지역 · 병원 이름 · 대표원장이 붙으므로 여기에는 시술 설명만 씁니다.
+export const metaLead: Record<string, string> = {
+  "/lifting/coolsonic":
+    "쿨소닉은 초음파(HIFU) 에너지로 처진 턱선 · 볼 윤곽과 탄력을 관리하는 비절개 리프팅입니다.",
+  "/lifting/coolphase":
+    "쿨페이즈는 피부 표면을 냉각하면서 진피층에 고주파(RF)를 전달하는 타이트닝 시술입니다.",
+  "/lifting/laser/shrink":
+    "슈링크 유니버스는 초음파(HIFU) 에너지를 피부 속 목표 층에 전달하는 리프팅 시술입니다.",
+  "/lifting/laser/potenza":
+    "포텐자는 미세침으로 피부 속에 고주파를 전달해 콜라겐 생성을 유도하는 타이트닝 시술입니다.",
+  "/lifting/laser/clarity":
+    "클라리티 이너리프팅은 비접촉 방식으로 진피층까지 열에너지를 전달하는 레이저 리프팅입니다.",
+  "/lifting/thread/qtl":
+    "QTL 실리프팅은 돌기가 촘촘한 몰딩형 녹는 실로 처진 조직을 당겨 고정하는 리프팅 시술입니다.",
+  "/lifting/thread/jamber":
+    "잼버실은 스프링 형태의 녹는 실을 꺼진 부위에 넣어 탄력과 볼륨감 개선을 유도하는 시술입니다.",
+  "/petit/filler":
+    "필러는 골격과 얼굴 비율을 고려해 부족한 볼륨을 채우고 윤곽을 개선하는 맞춤형 시술입니다.",
+  "/petit/botox":
+    "보톡스는 보툴리눔 톡신으로 표정주름을 부드럽게 하거나 턱 · 승모근 · 종아리 근육 부피를 줄이는 시술입니다.",
+  "/skin/retuo":
+    "리투오는 hADM 성분을 활용해 얇아진 피부결 · 잔주름 · 탄력 개선을 돕는 스킨부스터입니다.",
+  "/skin/booster/rejuran":
+    "리쥬란힐러는 연어 DNA에서 추출한 PN을 진피층에 주입해 피부결 · 잔주름 개선을 돕는 스킨부스터입니다.",
+  "/skin/booster/exosome":
+    "엑소좀은 피부 장벽 회복과 재생을 유도해 얇고 예민해진 피부 환경 개선을 돕는 스킨부스터입니다.",
+  "/skin/collagen/juvelook":
+    "쥬베룩은 PDLLA 미세입자와 히알루론산으로 자가 콜라겐 생성을 유도하는 콜라겐부스터입니다.",
+  "/skin/collagen/ultracol":
+    "울트라콜은 PDO 성분을 미세 입자로 가공해 볼륨 · 탄력 · 잔주름 개선을 돕는 콜라겐부스터입니다.",
+  "/acne-pore":
+    "여드름 · 붉은 자국 · 색소침착 · 패인 흉터 · 늘어진 모공을 구분해 단계별로 치료 계획을 세웁니다.",
+  "/removal/hair":
+    "레이저제모는 털의 멜라닌 색소에 반응하는 레이저로 모낭에 선택적으로 작용하는 시술입니다.",
+  "/removal/tattoo":
+    "눈썹 · 아이라인 · 언더라인 문신 색소를 잘게 분해해 배출을 유도하는 레이저 시술입니다.",
+};
+
 // "인천광역시 남동구 성말로 10" → "인천 남동구" (지역 검색어로 씀)
 export function areaOf(address: string) {
   const [city = "", gu = ""] = address.split(" ");

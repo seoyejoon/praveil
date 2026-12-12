@@ -8,7 +8,7 @@ import Logo from "@/components/Logo";
 import MemberModal, { type SignupConfig } from "@/components/MemberModal";
 import BestMark from "@/components/BestMark";
 import { doctorPhotos } from "@/content/doctor-photos";
-import { menu } from "@/content/sitemap";
+import { linkOf, menu } from "@/content/sitemap";
 
 type Props = {
   phone: string;
@@ -158,7 +158,10 @@ export default function Header({ member, signup }: Props) {
   const here =
     pathname + (search || (pathname === "/notice" ? "?type=notice" : ""));
   const isHere = (href: string) =>
-    here === href || (!href.includes("?") && pathname === href);
+    here === href ||
+    // 하위 시술 주소(/skin/booster/rejuran)에서도 묶음 메뉴(스킨부스터)를 현재 메뉴로 본다
+    (!href.includes("?") &&
+      (pathname === href || pathname.startsWith(`${href}/`)));
   const isCurrent = (href: string) => {
     const base = href.split("?")[0].split("/").slice(0, 2).join("/");
     return (
@@ -346,7 +349,7 @@ export default function Header({ member, signup }: Props) {
                           {c.pages.map((p) => (
                             <li key={p.href}>
                               <Link
-                                href={p.href}
+                                href={linkOf(p)}
                                 onClick={() => setMega(false)}
                                 tabIndex={on ? 0 : -1}
                                 className={`group/item flex items-center py-1.5 whitespace-nowrap transition-colors duration-300 hover:text-gold ${g.columns.length > 1 ? "text-[14px]" : "text-[17px]"} ${isHere(p.href) ? "text-gold" : p.best ? "font-semibold text-black" : "text-black/65"}`}
@@ -477,7 +480,7 @@ export default function Header({ member, signup }: Props) {
                             {c.pages.map((p) => (
                               <li key={p.href}>
                                 <Link
-                                  href={p.href}
+                                  href={linkOf(p)}
                                   onClick={() => setOpen(false)}
                                   aria-current={
                                     isHere(p.href) ? "page" : undefined
@@ -522,7 +525,7 @@ export default function Header({ member, signup }: Props) {
                 .map((p) => (
                   <Link
                     key={p.href}
-                    href={p.href}
+                    href={linkOf(p)}
                     onClick={() => setOpen(false)}
                     className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm text-white/85 transition active:border-gold active:text-gold"
                   >

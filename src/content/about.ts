@@ -152,14 +152,14 @@ export const aboutEquipment = {
       name: "슈링크 유니버스",
       en: "Shurink Universe",
       type: "초음파 리프팅",
-      href: "/lifting/laser",
+      href: "/lifting/laser/shrink",
       image: device("shrink-universe"),
     },
     {
       name: "포텐자",
       en: "Potenza",
       type: "마이크로니들 고주파",
-      href: "/lifting/laser?type=potenza",
+      href: "/lifting/laser/potenza",
       image: device("potenza"),
     },
     {

@@ -1,6 +1,7 @@
 import { faqDetail, faqPlain } from "@/content/faq-detail";
 import { sitemap } from "@/content/sitemap";
 import { treatmentGuide } from "@/content/treatment-guide";
+import { findTreatment } from "@/content/treatments";
 import { getDoctor, getHospital } from "@/lib/data";
 import { isOpen } from "@/lib/preview-lock";
 import { SITE_URL } from "@/lib/site-url";
@@ -14,6 +15,15 @@ export async function GET() {
   const treatments = sitemap
     .filter((s) => s.treatment)
     .flatMap((s) => s.pages)
+    // 하위 시술마다 주소가 따로 있는 묶음은 하위 시술을 하나씩 싣는다
+    .flatMap((p) =>
+      p.entry
+        ? findTreatment(p.href)!.variants!.map((v) => ({
+            href: v.href,
+            label: findTreatment(v.href)!.title,
+          }))
+        : [{ href: p.href, label: p.label }],
+    )
     .filter((p) => isOpen(p.href) && treatmentGuide[p.href]);
 
   const lines = [

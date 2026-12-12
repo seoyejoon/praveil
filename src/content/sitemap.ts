@@ -7,7 +7,12 @@ export type SitePage = {
   best?: boolean;
   /** 통합 페이지에 들어가는 세부 시술 */
   items?: string[];
+  /** 하위 시술마다 주소가 따로 있는 묶음: 메뉴를 누르면 가는 첫 하위 시술 주소 (href 는 그쪽으로 영구 이동) */
+  entry?: string;
 };
+
+/** 메뉴 · 탭에서 실제로 연결할 주소 */
+export const linkOf = (p: SitePage) => p.entry ?? p.href;
 
 export type SiteSection = {
   key: string;
@@ -44,11 +49,13 @@ export const sitemap: SiteSection[] = [
       { href: "/lifting/coolphase", label: "쿨페이즈", best: true },
       {
         href: "/lifting/laser",
+        entry: "/lifting/laser/shrink",
         label: "레이저리프팅",
         items: ["슈링크 유니버스", "포텐자", "클라리티"],
       },
       {
         href: "/lifting/thread",
+        entry: "/lifting/thread/qtl",
         label: "실리프팅",
         items: ["QTL실", "잼버실"],
       },
@@ -105,11 +112,13 @@ export const sitemap: SiteSection[] = [
       { href: "/skin/retuo", label: "리투오", best: true },
       {
         href: "/skin/booster",
+        entry: "/skin/booster/rejuran",
         label: "스킨부스터",
         items: ["리쥬란힐러", "엑소좀"],
       },
       {
         href: "/skin/collagen",
+        entry: "/skin/collagen/juvelook",
         label: "콜라겐부스터",
         items: ["리투오", "쥬베룩", "울트라콜"],
       },

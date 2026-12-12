@@ -4,15 +4,18 @@ import { getBlogPosts } from "@/lib/blog";
 import { narrowGroupName } from "@/lib/price-table";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import BestMark from "@/components/BestMark";
 import SubPage from "@/components/SubPage";
 import TreatmentDetail from "@/components/TreatmentDetail";
-import { findPage, pendingPaths } from "@/content/sitemap";
+import { findPage, linkOf, pendingPaths } from "@/content/sitemap";
 import {
   areaOf,
   commonFaq,
   guideUpdated,
+  META_AREA,
+  metaLead,
+  TITLE_AREA,
   treatmentGuide,
 } from "@/content/treatment-guide";
 import { deviceStory } from "@/content/device-story";
@@ -29,15 +32,27 @@ import { SITE_URL } from "@/lib/site-url";
 
 // 사이트맵의 시술 페이지 (리프팅 · 쁘띠 · 피부 관리 · 여드름모공 · 제모문신제거)
 // 원고가 있으면 시술 상세, 없으면 '준비 중' 화면
-type Props = { params: Promise<{ section: string; slug?: string[] }> };
+type Props = {
+  params: Promise<{ section: string; slug?: string[] }>;
+  searchParams: Promise<{ type?: string | string[] }>;
+};
+
+// 하위 시술마다 주소가 따로 있는 묶음인지 (사이트맵에 entry 가 있는 페이지: 레이저리프팅 · 실리프팅 · 스킨부스터 · 콜라겐부스터)
+const isSplit = (parentHref: string) => !!findPage(parentHref)?.page.entry;
 
 function resolve(section: string, slug?: string[]) {
   const path = `/${[section, ...(slug ?? [])].join("/")}`;
-  return pendingPaths.includes(path) ? { path, ...findPage(path)! } : null;
+  if (pendingPaths.includes(path)) return { path, ...findPage(path)! };
+  // 하위 시술 주소 (/skin/booster/rejuran): 메뉴 · 탭은 묶음(스킨부스터) 기준
+  const parent = findTreatment(path)?.variantOf;
+  return parent && isSplit(parent) ? { path, ...findPage(parent)! } : null;
 }
 
 export function generateStaticParams() {
   return pendingPaths
+    .flatMap((p) =>
+      isSplit(p) ? findTreatment(p)!.variants!.map((v) => v.href) : [p],
+    )
     .filter((p) => findTreatment(p))
     .map((p) => {
       const [section, ...slug] = p.slice(1).split("/");
@@ -45,22 +60,19 @@ export function generateStaticParams() {
     });
 }
 
-// 검색 제목: "인천 남동구 필러 | 프라베일 맑고고운의원", 설명: 한 줄 정의
+// 검색 제목: "리투오 | 인천 구월동 프라베일 맑고고운의원"
+// 검색 설명: "시술 설명 한 문장. 인천 남동구 구월동 프라베일 맑고고운의원, ○○○ 대표원장 책임 진료."
+// (제목이 길거나 구분 기호가 여러 가지면 구글이 제목을 잘라 다시 쓰므로 짧게, 기호는 | 하나만)
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { section, slug } = await params;
   const found = resolve(section, slug);
   const t = found && findTreatment(found.path);
   if (!t) return { title: found?.page.label ?? "페이지 준비 중" };
   const g = treatmentGuide[t.href];
-  const hospital = await getHospital();
-  const area = areaOf(hospital.address);
-  // 검색 제목: "쿨소닉 | 인천 남동구 쿨소닉, 깊이별로 나누어 … - 병원 이름"
-  // 하위 시술을 묶은 페이지는 묶인 시술 이름을 모두 적는다
-  const sub = t.variants
-    ? t.variants.map((v) => findTreatment(v.href)!.title).join(" · ")
-    : t.description;
-  const title = `${t.title} | ${area} ${t.title}${sub ? `, ${sub}` : ""} - ${hospital.name}`;
-  const description = clip(g.answer, 155);
+  const [hospital, doctor] = await Promise.all([getHospital(), getDoctor()]);
+  // 시술 이름의 가운뎃점은 뺀다 ("여드름 · 모공" → "여드름 모공")
+  const title = `${t.title.replace(/ · /g, " ")} | ${TITLE_AREA} ${hospital.name}`;
+  const description = `${metaLead[t.href] ?? clip(g.answer, 70)} ${META_AREA} ${hospital.name}, ${doctor.name} 대표원장 책임 진료.`;
   // 공유 미리보기는 모든 페이지 같은 프라베일 로고 이미지
   const image = {
     url: "/images/og-praveil-20261110.png",
@@ -85,7 +97,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-// 검색 설명은 155자 안쪽에서 문장이 끝나는 곳까지 (넘치면 잘린 채로 보임)
+// 검색 설명 앞 문장이 따로 없을 때: 한 줄 정의에서 문장이 끝나는 곳까지
 function clip(text: string, max: number) {
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
@@ -93,11 +105,19 @@ function clip(text: string, max: number) {
   return end > 40 ? cut.slice(0, end + 2) : `${cut.slice(0, max - 1)}…`;
 }
 
-export default async function SectionPage({ params }: Props) {
+export default async function SectionPage({ params, searchParams }: Props) {
   const { section, slug } = await params;
   const found = resolve(section, slug);
   if (!found) notFound();
   const { section: s, page, path } = found;
+  // 묶음 주소(/skin/booster)는 하위 시술 주소로 영구 이동. 예전 주소 ?type=exosome 도 그 시술로 보낸다
+  if (page.entry && path === page.href) {
+    const { type } = await searchParams;
+    const old = findTreatment(path)?.variants?.find(
+      (v) => v.href === `${path}/${type}`,
+    );
+    permanentRedirect(old?.href ?? page.entry);
+  }
   const t = findTreatment(path);
 
   if (t) {
@@ -155,10 +175,11 @@ export default async function SectionPage({ params }: Props) {
       const compare = (g.compare ?? []).map((href) => {
         const c = findTreatment(href)!;
         return {
-          // 하위 시술은 부모 페이지 + ?type= 으로 연결
-          href: c.variantOf
-            ? `${c.variantOf}?type=${href.split("/").pop()}`
-            : href,
+          // 한 페이지 안에서 바꿔 보는 하위 시술(보톡스)만 부모 페이지 + ?type= 으로 연결
+          href:
+            c.variantOf && !isSplit(c.variantOf)
+              ? `${c.variantOf}?type=${href.split("/").pop()}`
+              : href,
           me: href === tt.href,
           title: c.title,
           profile: treatmentGuide[href].profile,
@@ -169,7 +190,7 @@ export default async function SectionPage({ params }: Props) {
         ...g.faq,
         ...commonFaq(tt.title, hospital, doctor.name, prices.length > 0),
       ];
-      // 하위 시술(variant)은 따로 주소가 없어 부모 주소 + 구분값
+      // 한 페이지 안에서 바꿔 보는 하위 시술(보톡스)은 따로 주소가 없어 부모 주소 + 구분값
       const url = `${SITE_URL}${path}${variantKey ? `?type=${variantKey}` : ""}`;
       // 구조화 데이터: 이 페이지가 어떤 시술을, 어느 병원이, 어떤 질문에 답하는지 검색엔진 · AI에 알려 줌
       const jsonLd = {
@@ -219,7 +240,13 @@ export default async function SectionPage({ params }: Props) {
             itemListElement: [
               { name: "HOME", item: SITE_URL },
               { name: s.label, item: `${SITE_URL}${s.href}` },
-              { name: page.label, item: url },
+              // 주소가 따로 있는 하위 시술: 피부 관리 > 스킨부스터 > 리쥬란힐러
+              ...(path === page.href
+                ? [{ name: page.label, item: url }]
+                : [
+                    { name: page.label, item: `${SITE_URL}${linkOf(page)}` },
+                    { name: tt.title, item: url },
+                  ]),
             ].map((b, i) => ({ "@type": "ListItem", position: i + 1, ...b })),
           },
         ],
@@ -234,8 +261,8 @@ export default async function SectionPage({ params }: Props) {
           device={tt.device}
           scene={tt.scene}
           crumbs={[{ label: s.label, href: s.href }, { label: page.label }]}
-          tabs={s.pages}
-          current={path}
+          tabs={s.pages.map((p) => ({ ...p, href: linkOf(p) }))}
+          current={linkOf(page)}
           switcher={switcher}
           // 하위 시술을 묶은 페이지는 페이지 대표 제목(h1)을 따로 두고 시술 이름은 h2
           headingAs={variantKey ? "h2" : "h1"}
@@ -265,6 +292,23 @@ export default async function SectionPage({ params }: Props) {
       );
     };
 
+    // 주소가 따로 있는 하위 시술: 이 시술만 그리고, 전환 버튼은 다른 시술 주소로 가는 링크
+    if (t.variantOf) {
+      const siblings = findTreatment(t.variantOf)!.variants!;
+      return (
+        <TreatmentSwitch
+          variants={siblings.map((v) => ({
+            key: v.href.split("/").pop()!,
+            label: v.label,
+            title: findTreatment(v.href)!.title,
+            href: v.href,
+          }))}
+          current={siblings.findIndex((v) => v.href === t.href)}
+        >
+          {build(t, "", <HeroSwitch />)}
+        </TreatmentSwitch>
+      );
+    }
     if (t.variants) {
       const variants = t.variants.map((v) => ({
         key: v.href.split("/").pop()!,

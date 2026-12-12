@@ -36,7 +36,7 @@ export type Treatment = {
   href: string;
   /** 한 페이지 안에서 바꿔 보는 하위 시술 (예: 스킨부스터 → 리쥬란힐러 · 엑소좀). 각 href 의 원고를 씀 */
   variants?: { href: string; label: string }[];
-  /** 위 variants 의 하나 (단독 주소는 없고 부모 페이지 안에서만 보임) */
+  /** 위 variants 의 하나. 주소는 이 href 그대로 (보톡스 얼굴 · 바디만 부모 페이지 안에서 바꿔 봄) */
   variantOf?: string;
   en: string;
   title: string;

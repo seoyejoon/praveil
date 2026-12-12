@@ -14,6 +14,11 @@ export const OPEN = [
   /^\/skin\/(retuo|booster|collagen)\/?$/,
   /^\/acne-pore\/?$/,
   /^\/removal\/(hair|tattoo)\/?$/,
+  // 2026-12-12 묶음 페이지 분리: 이미 공개된 묶음 안의 시술이 각자 주소를 가짐
+  /^\/lifting\/laser\/(shrink|potenza|clarity)\/?$/,
+  /^\/lifting\/thread\/(qtl|jamber)\/?$/,
+  /^\/skin\/booster\/(rejuran|exosome)\/?$/,
+  /^\/skin\/collagen\/(juvelook|ultracol)\/?$/,
   // 2026-11-01 병원 요청으로 공개: 병원소개 · 의료진 · 오시는길
   /^\/about\/(philosophy|doctor)\/?$/,
   /^\/location\/?$/,

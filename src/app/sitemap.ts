@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { sitemap as pages } from "@/content/sitemap";
+import { findTreatment } from "@/content/treatments";
 import { isOpen } from "@/lib/preview-lock";
 import { getNotices, getWebsiteInfo } from "@/lib/data";
 import { postHref } from "@/lib/notice";
@@ -15,8 +16,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const paths = new Set([
     "",
     ...pages.flatMap((s) =>
-      s.pages.map((p) =>
-        p.href === "/notice?type=notice" ? "/notice" : p.href,
+      s.pages.flatMap((p) =>
+        // 하위 시술마다 주소가 따로 있는 묶음은 하위 시술 주소를 알린다 (묶음 주소는 이동만 함)
+        p.entry
+          ? findTreatment(p.href)!.variants!.map((v) => v.href)
+          : p.href === "/notice?type=notice"
+            ? "/notice"
+            : p.href,
       ),
     ),
     "/before-after",

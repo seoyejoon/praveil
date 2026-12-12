@@ -21,6 +21,7 @@ import {
 } from "@/lib/data";
 import { getMember, getSignupSettings } from "@/lib/member";
 import { isPreviewHost, SITE_URL } from "@/lib/site-url";
+import { BLOG_URL } from "@/lib/blog";
 
 // 관리자에서 바꾼 내용이 바로 보이도록 요청마다 화면을 만든다. (DB 조회 결과는 source-db.ts 에서 캐시)
 export const dynamic = "force-dynamic";
@@ -101,12 +102,13 @@ const DAYS: Record<string, string> = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [hospital, popups, member, signup, tracking] = await Promise.all([
+  const [hospital, popups, member, signup, tracking, site] = await Promise.all([
     getHospital(),
     getPopups(),
     getMember(),
     getSignupSettings(),
     getTracking(),
+    getWebsiteInfo(),
   ]);
   const [region = "", locality = "", ...street] = hospital.address.split(" ");
   // 병원 기본 정보 (모든 페이지 공통): 검색엔진 · AI가 병원 이름 · 주소 · 전화 · 진료시간을 정확히 알도록
@@ -116,6 +118,8 @@ export default async function RootLayout({
     "@id": `${SITE_URL}/#clinic`,
     name: hospital.name,
     url: SITE_URL,
+    description: site.siteDescription || baseMetadata.description,
+    logo: `${SITE_URL}/praveil-logo.svg`,
     image: `${SITE_URL}/images/photos/hero-lobby.webp`,
     telephone: hospital.phone,
     address: {
@@ -153,9 +157,10 @@ export default async function RootLayout({
       "@id": `${SITE_URL}/about/doctor#physician`,
       name: hospital.director,
     },
-    ...(hospital.instagramUrl.startsWith("http") && {
-      sameAs: [hospital.instagramUrl],
-    }),
+    // 병원 공식 채널: 인스타그램 · 네이버 블로그 · 카카오톡 채널 (관리자에 넣은 주소만)
+    sameAs: [hospital.instagramUrl, BLOG_URL, hospital.kakaoUrl].filter((u) =>
+      u.startsWith("http"),
+    ),
   };
 
   // 사이트 정보: 검색 결과에 사이트 이름을 정확히 보여 주도록

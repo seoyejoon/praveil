@@ -1237,6 +1237,8 @@ export const chooseCriteria = (title: string, pain: string) => [
 
 // 마지막 업데이트 (원고를 고치면 함께 바꿔 주세요)
 export const guideUpdated = "2026-11-02";
+// 페이지를 마지막으로 고친 날 (검색엔진에 알리는 수정일. 원고 검토일과는 따로 둔다)
+export const pageUpdated = "2026-12-12";
 
 // 검색 제목에 쓰는 지역: "리투오 | 인천 구월동 프라베일 맑고고운의원"
 export const TITLE_AREA = "인천 구월동";

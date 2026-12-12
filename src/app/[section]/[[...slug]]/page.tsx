@@ -13,6 +13,7 @@ import {
   areaOf,
   commonFaq,
   guideUpdated,
+  pageUpdated,
   META_AREA,
   metaLead,
   TITLE_AREA,
@@ -192,6 +193,8 @@ export default async function SectionPage({ params, searchParams }: Props) {
       ];
       // 한 페이지 안에서 바꿔 보는 하위 시술(보톡스)은 따로 주소가 없어 부모 주소 + 구분값
       const url = `${SITE_URL}${path}${variantKey ? `?type=${variantKey}` : ""}`;
+      // 대표 이미지: 이 시술의 첫 화면 사진 (없으면 분류 공용 사진)
+      const heroImage = `${SITE_URL}${tt.scene?.src ?? tt.image}`;
       // 구조화 데이터: 이 페이지가 어떤 시술을, 어느 병원이, 어떤 질문에 답하는지 검색엔진 · AI에 알려 줌
       const jsonLd = {
         "@context": "https://schema.org",
@@ -200,14 +203,15 @@ export default async function SectionPage({ params, searchParams }: Props) {
             "@type": "MedicalWebPage",
             "@id": `${url}#webpage`,
             url,
-            name: `${tt.title} | ${hospital.name}`,
+            // 검색 제목과 같은 이름
+            name: `${tt.title.replace(/ · /g, " ")} | ${TITLE_AREA} ${hospital.name}`,
             description: g.answer,
             inLanguage: "ko-KR",
-            dateModified: guideUpdated,
+            dateModified: pageUpdated,
             lastReviewed: guideUpdated,
             // 내용을 검수한 의료진 (의료진소개 페이지의 대표원장)
             reviewedBy: { "@id": `${SITE_URL}/about/doctor#physician` },
-            primaryImageOfPage: `${SITE_URL}${tt.image}`,
+            primaryImageOfPage: heroImage,
             isPartOf: { "@id": `${SITE_URL}/#website` },
             about: { "@id": `${url}#procedure` },
             mainEntity: { "@id": `${url}#faq` },
@@ -220,7 +224,7 @@ export default async function SectionPage({ params, searchParams }: Props) {
             name: tt.title,
             alternateName: tt.en,
             description: g.answer,
-            image: `${SITE_URL}${tt.image}`,
+            image: heroImage,
             howPerformed: g.principle,
             bodyLocation: g.area,
             followup: g.recovery,
@@ -240,13 +244,9 @@ export default async function SectionPage({ params, searchParams }: Props) {
             itemListElement: [
               { name: "HOME", item: SITE_URL },
               { name: s.label, item: `${SITE_URL}${s.href}` },
-              // 주소가 따로 있는 하위 시술: 피부 관리 > 스킨부스터 > 리쥬란힐러
-              ...(path === page.href
-                ? [{ name: page.label, item: url }]
-                : [
-                    { name: page.label, item: `${SITE_URL}${linkOf(page)}` },
-                    { name: tt.title, item: url },
-                  ]),
+              // 주소가 따로 있는 하위 시술은 시술 이름으로: 피부 관리 > 리쥬란힐러
+              // (묶음 이름은 자기 주소가 없어 넣으면 같은 주소가 두 번 나온다)
+              { name: path === page.href ? page.label : tt.title, item: url },
             ].map((b, i) => ({ "@type": "ListItem", position: i + 1, ...b })),
           },
         ],

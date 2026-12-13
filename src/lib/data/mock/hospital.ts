@@ -13,7 +13,8 @@ export const hospital: Hospital = {
   // 카카오톡 채널 주소가 정해지면 관리자에 입력 (비어 있으면 카카오톡 버튼을 숨김)
   kakaoUrl: "",
   naverReservationUrl: "https://m.booking.naver.com/booking/13/bizes/466071",
-  instagramUrl: "https://www.instagram.com/newrizz_clinic/",
+  // 공식 인스타그램 계정 없음 (생기면 관리자에 주소를 넣으면 됨)
+  instagramUrl: "",
   hours: [
     { label: "월 · 화 · 수 · 금", time: "10:00 – 19:00" },
     { label: "목요일", time: "10:00 – 20:30", note: "야간진료" },

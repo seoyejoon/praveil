@@ -12,6 +12,8 @@ import AreaRows from "@/components/sub/AreaRows";
 import BlogSection from "@/components/sub/BlogSection";
 import FaceZoneIcon, { hasFaceZone } from "@/components/sub/FaceZoneIcon";
 import type { BlogPost } from "@/lib/blog";
+import { formatDate, postHref } from "@/lib/notice";
+import type { ColumnLink } from "@/lib/related-columns";
 import { BaPreview } from "@/components/BeforeAfterBoard";
 import ConsultCta from "@/components/sub/ConsultCta";
 import FaqList from "@/components/sub/FaqList";
@@ -69,6 +71,7 @@ type Props = {
   story?: DeviceStory;
   /** 이 시술 전후사진 (최대 3개, 시술 전 사진까지 공개) */
   baCases?: BeforeAfterCase[];
+  columns: ColumnLink[];
   /** 네이버 블로그 최신 글 (리뷰 위에 표시) */
   blog?: BlogPost[];
 };
@@ -98,6 +101,7 @@ export default function TreatmentDetail({
   updated,
   story,
   baCases = [],
+  columns,
   blog = [],
 }: Props) {
   // 쉬어 가는 사진: 병원 공간 사진 중 시술마다 다른 한 장 (같은 분류끼리 겹치지 않게)
@@ -994,6 +998,39 @@ export default function TreatmentDetail({
 
       {/* 장비 시술: 의료진은 자주 묻는 질문 아래 */}
       {story && <div className="pb-16 md:pb-24">{doctorSection}</div>}
+
+      {columns.length > 0 && (
+        <section
+          aria-label="관련 원장칼럼"
+          className="mx-auto max-w-[1400px] px-5 pb-16 md:px-10 md:pb-24"
+        >
+          <SectionHead en="Column" title="관련 원장칼럼" />
+          <ul className="mt-8 border-t border-ink/80">
+            {columns.map((post) => (
+              <li key={post.id} className="border-b border-line">
+                <Link
+                  href={postHref(post)}
+                  className="group flex items-center gap-4 py-5 transition-colors hover:text-mocha md:gap-8 md:py-6"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col gap-2 md:flex-row md:items-center md:gap-8">
+                    <span className="flex-1 text-base leading-relaxed font-medium break-keep [overflow-wrap:anywhere] md:text-lg">
+                      {post.title}
+                    </span>
+                    <span className="shrink-0 font-display text-xs tracking-widest text-muted">
+                      {formatDate(post.createdAt)}
+                    </span>
+                  </span>
+                  <ArrowRight
+                    aria-hidden
+                    className="h-5 w-5 shrink-0 text-gold transition-transform group-hover:translate-x-1"
+                    strokeWidth={1.5}
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {story && (
         <>

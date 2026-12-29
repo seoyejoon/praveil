@@ -26,8 +26,10 @@ import {
   getBeforeAfterCases,
   getDoctor,
   getHospital,
+  getNotices,
   getProcedures,
 } from "@/lib/data";
+import { relatedColumns } from "@/lib/related-columns";
 import { withCategoryKey } from "@/lib/before-after";
 import { SITE_URL } from "@/lib/site-url";
 
@@ -122,14 +124,16 @@ export default async function SectionPage({ params, searchParams }: Props) {
   const t = findTreatment(path);
 
   if (t) {
-    const [hospital, doctor, procedures, allCases, posts] = await Promise.all([
-      getHospital(),
-      getDoctor(),
-      getProcedures(),
-      // 시술 전 사진은 회원에게만: 시술 페이지(정적 페이지)에서는 항상 잠금, 회원은 전후사진 게시판에서 확인
-      getBeforeAfterCases(false),
-      deviceStory[t.href] ? getBlogPosts(30) : [],
-    ]);
+    const [hospital, doctor, procedures, allCases, posts, notices] =
+      await Promise.all([
+        getHospital(),
+        getDoctor(),
+        getProcedures(),
+        // 시술 전 사진은 회원에게만: 시술 페이지(정적 페이지)에서는 항상 잠금, 회원은 전후사진 게시판에서 확인
+        getBeforeAfterCases(false),
+        deviceStory[t.href] ? getBlogPosts(30) : [],
+        getNotices().catch(() => []),
+      ]);
     // 시술 한 개 그리기 (하위 시술이 있으면 여러 번)
     const build = (
       tt: Treatment,
@@ -286,6 +290,7 @@ export default async function SectionPage({ params, searchParams }: Props) {
             updated={guideUpdated}
             story={deviceStory[tt.href]}
             baCases={baCases}
+            columns={relatedColumns(tt, notices)}
             blog={blog}
           />
         </SubPage>

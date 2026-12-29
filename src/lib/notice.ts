@@ -40,3 +40,9 @@ export const formatDate = (d: string) => d.replaceAll("-", ".");
 // (예전 /notice/글번호 원장칼럼 주소는 /column/글번호 로 넘겨 줌)
 export const postHref = (n: { id: number; type: string }) =>
   n.type === "column" ? `/column/${n.id}` : `/notice/${n.id}`;
+
+export const COLUMN_PAGE_SIZE = 9;
+export const columnPageCount = (count: number) =>
+  Math.max(1, Math.ceil(count / COLUMN_PAGE_SIZE));
+export const columnPageHref = (page: number) =>
+  page === 1 ? "/notice?type=column" : `/notice?type=column&page=${page}`;

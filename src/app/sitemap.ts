@@ -3,7 +3,7 @@ import { sitemap as pages } from "@/content/sitemap";
 import { findTreatment } from "@/content/treatments";
 import { isOpen } from "@/lib/preview-lock";
 import { getNotices, getWebsiteInfo } from "@/lib/data";
-import { postHref } from "@/lib/notice";
+import { columnPageCount, columnPageHref, postHref } from "@/lib/notice";
 import { SITE_URL as base } from "@/lib/site-url";
 
 // 검색엔진에 알려 줄 주소 목록: 메뉴(사이트맵)의 모든 페이지 + 전후사진 · 약관
@@ -13,6 +13,10 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 관리자 > 웹사이트 정보에서 사이트맵을 끄면 주소 목록을 알리지 않는다
   if (!(await getWebsiteInfo()).sitemapEnabled) return [];
+  const posts = await getNotices();
+  const columnPages = columnPageCount(
+    posts.filter((n) => n.type === "column").length,
+  );
   const paths = new Set([
     "",
     ...pages.flatMap((s) =>
@@ -28,10 +32,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/before-after",
     "/terms",
     "/privacy",
-    ...(await getNotices()).map((n) => postHref(n)),
+    ...Array.from({ length: columnPages }, (_, i) => columnPageHref(i + 1)),
+    ...posts.map(postHref),
   ]);
   // 컨펌 기간에는 공개 중인 페이지만 (준비 중 페이지는 검색엔진에 알리지 않음)
-  return [...paths]
-    .filter((path) => isOpen(new URL(path || "/", base).pathname))
-    .map((path) => ({ url: `${base}${path}` }));
+  return (
+    [...paths]
+      .filter((path) => isOpen(new URL(path || "/", base).pathname))
+      // Next 15는 loc에 URL을 그대로 쓰므로 여러 쿼리 항목을 구분하는 &를 XML로 이스케이프한다.
+      .map((path) => ({ url: `${base}${path.replaceAll("&", "&amp;")}` }))
+  );
 }

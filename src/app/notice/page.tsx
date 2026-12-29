@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { og } from "@/lib/site-url";
 import ColumnList from "@/components/ColumnList";
 import EventGallery from "@/components/EventGallery";
@@ -6,8 +7,11 @@ import NoticeList from "@/components/NoticeList";
 import SubPage from "@/components/SubPage";
 import { sitemap } from "@/content/sitemap";
 import { getNoticesForViewer } from "@/lib/data";
+import { columnPageCount, columnPageHref } from "@/lib/notice";
 
-type Props = { searchParams: Promise<{ type?: string }> };
+type Props = {
+  searchParams: Promise<{ type?: string; page?: string | string[] }>;
+};
 
 const boards = {
   notice: {
@@ -36,23 +40,36 @@ const boards = {
 
 type BoardType = keyof typeof boards;
 
-const boardOf = async (
-  searchParams: Props["searchParams"],
-): Promise<BoardType> => {
-  const type = (await searchParams).type;
-  return type === "event" || type === "column" ? type : "notice";
+const boardOf = async (searchParams: Props["searchParams"]) => {
+  const { type, page } = await searchParams;
+  const board: BoardType =
+    type === "event" || type === "column" ? type : "notice";
+  if (board !== "column" || page === undefined) return { type: board, page: 1 };
+  if (
+    typeof page !== "string" ||
+    !/^[1-9]\d*$/.test(page) ||
+    !Number.isSafeInteger(Number(page))
+  )
+    notFound();
+  return { type: board, page: Number(page) };
 };
 
 export async function generateMetadata({
   searchParams,
 }: Props): Promise<Metadata> {
-  const type = await boardOf(searchParams);
+  const { type, page } = await boardOf(searchParams);
   const b = boards[type];
-  const url = type === "notice" ? "/notice" : `/notice?type=${type}`;
+  const url =
+    type === "column"
+      ? columnPageHref(page)
+      : type === "event"
+        ? "/notice?type=event"
+        : "/notice";
+  const title = page > 1 ? `${b.title} ${page}페이지` : b.title;
   return {
-    title: b.title,
-    openGraph: og(url),
-    description: `프라베일 맑고고운의원 ${b.title}. ${b.description}`,
+    title,
+    openGraph: og(url, page > 1 ? { title } : {}),
+    description: `프라베일 맑고고운의원 ${title}. ${b.description}`,
     // 공지사항 · 이벤트는 같은 주소에 ?type 만 다름 → 각각을 대표 주소로 알려 중복으로 보이지 않게
     alternates: {
       canonical: url,
@@ -62,10 +79,11 @@ export async function generateMetadata({
 
 // 커뮤니티: 공지사항 · 원장칼럼(목록) · 이벤트(사진 카드) — 주소는 /notice?type=notice|event|column
 export default async function NoticePage({ searchParams }: Props) {
-  const type = await boardOf(searchParams);
+  const { type, page } = await boardOf(searchParams);
   const b = boards[type];
   const community = sitemap.find((s) => s.key === "community")!;
   const posts = (await getNoticesForViewer()).filter((n) => n.type === type);
+  if (type === "column" && page > columnPageCount(posts.length)) notFound();
 
   return (
     <SubPage
@@ -87,7 +105,7 @@ export default async function NoticePage({ searchParams }: Props) {
         {type === "event" ? (
           <EventGallery events={posts} />
         ) : type === "column" ? (
-          <ColumnList notices={posts} />
+          <ColumnList key={page} notices={posts} page={page} />
         ) : (
           <NoticeList notices={posts} board={b.title} />
         )}

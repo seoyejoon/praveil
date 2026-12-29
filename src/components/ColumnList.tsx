@@ -4,20 +4,35 @@ import Link from "next/link";
 import { ArrowRight, Eye, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Notice } from "@/lib/data";
-import { coverOf, formatDate } from "@/lib/notice";
-
-const PER_PAGE = 9;
+import {
+  COLUMN_PAGE_SIZE,
+  columnPageCount,
+  columnPageHref,
+  coverOf,
+  formatDate,
+} from "@/lib/notice";
 
 // 원장칼럼 목록: 관리자 '블로그 에디터' 로 쓴 글을 대표 사진 · 분류 · 요약이 보이는 카드로 보여 준다.
-export default function ColumnList({ notices }: { notices: Notice[] }) {
+export default function ColumnList({
+  notices,
+  page,
+}: {
+  notices: Notice[];
+  page: number;
+}) {
   const [q, setQ] = useState("");
-  const [page, setPage] = useState(1);
+  const [searchPage, setSearchPage] = useState(1);
+  const query = q.trim();
+  const current = query ? searchPage : page;
   const list = useMemo(
-    () => notices.filter((n) => n.title.includes(q.trim())),
-    [notices, q],
+    () => notices.filter((n) => n.title.includes(query)),
+    [notices, query],
   );
-  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
-  const shown = list.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const pages = columnPageCount(list.length);
+  const shown = list.slice(
+    (current - 1) * COLUMN_PAGE_SIZE,
+    current * COLUMN_PAGE_SIZE,
+  );
 
   return (
     <div>
@@ -31,7 +46,7 @@ export default function ColumnList({ notices }: { notices: Notice[] }) {
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
-              setPage(1);
+              setSearchPage(1);
             }}
             placeholder="제목으로 찾기"
             aria-label="원장칼럼 검색"
@@ -124,18 +139,36 @@ export default function ColumnList({ notices }: { notices: Notice[] }) {
       )}
 
       {pages > 1 && (
-        <nav aria-label="페이지" className="mt-14 flex justify-center gap-1.5">
-          {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => setPage(p)}
-              aria-current={p === page ? "page" : undefined}
-              className={`h-10 w-10 rounded-full font-display text-sm transition ${p === page ? "bg-espresso text-white" : "text-muted hover:bg-ivory"}`}
-            >
-              {p}
-            </button>
-          ))}
+        <nav
+          aria-label="페이지"
+          className="mt-14 flex flex-wrap justify-center gap-1.5"
+        >
+          {Array.from({ length: pages }, (_, i) => i + 1).map((p) => {
+            const attrs = {
+              "aria-current": p === current ? ("page" as const) : undefined,
+              className: `grid h-10 w-10 place-items-center rounded-full font-display text-sm transition ${p === current ? "bg-espresso text-white" : "text-muted hover:bg-ivory"}`,
+            };
+            // 제목 검색은 전체 글에서 즉시 필터링하고 검색 결과를 별도 URL로 만들지 않는다.
+            return query ? (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setSearchPage(p)}
+                {...attrs}
+              >
+                {p}
+              </button>
+            ) : (
+              <Link
+                key={p}
+                href={columnPageHref(p)}
+                prefetch={false}
+                {...attrs}
+              >
+                {p}
+              </Link>
+            );
+          })}
         </nav>
       )}
     </div>
